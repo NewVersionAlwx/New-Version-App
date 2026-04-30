@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>New Version</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; font-family: 'Courier New', monospace; }
+    input::placeholder { color: #444; }
+    input:focus { border-color: #cc2222 !important; outline: none; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #cc2222; border-radius: 4px; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    @keyframes blink  { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    @keyframes pulse  { 0%,100%{opacity:0.3} 50%{opacity:0.8} }
+    @keyframes shake  { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-10px)} 40%,80%{transform:translateX(10px)} }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── Sessions ──────────────────────────────────────────────────────
+const SESSIONS = [
+  { id: "u1", name: "Toñi",  password: "Toñi"  },
+  { id: "u2", name: "Ebra",  password: "Ebra"  },
+  { id: "u3", name: "Alay",  password: "Alay"  },
+  { id: "u4", name: "Nuria", password: "Nuria" },
+  { id: "u5", name: "Edo",   password: "Edo"   },
+  { id: "u6", name: "NWA",   password: "NWA"   },
+];
+
+// ── Storage (localStorage, keyed per user) ────────────────────────
+function lsLoad(uid, key) {
+  try { const v = localStorage.getItem(`nv_${uid}_${key}`); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+function lsSave(uid, key, val) {
+  try { localStorage.setItem(`nv_${uid}_${key}`, JSON.stringify(val)); } catch {}
+}
+
+// ── Defaults ──────────────────────────────────────────────────────
+const mkDefaultPortfolio = () => ({ crypto: [], bolsa: [] });
+const mkDefaultTrading   = () => ({ weeklyTrades: [], objectives: { analisisDiario: false, abrirTrade: false } });
+const mkDefaultGym       = () => ({ week: {} });
+const mkDefaultBooks     = () => [1,2,3,4].map(id => ({ id, title: "", finished: false, comments: [], chatHistory: [] }));
+
+const MUSCLE_GROUPS = ["Piernas", "Bíceps", "Tríceps", "Hombros", "Espalda", "Abdominales"];
+const MUSCLE_COLORS = { Piernas:"#ff2222", Bíceps:"#ff6600", Tríceps:"#ff9900", Hombros:"#ffcc00", Espalda:"#ff4488", Abdominales:"#ff0066" };
+const RED = "#e01020", RED2 = "#ff2233", DARK = "#0a0a0a", CARD = "#111111", BORDER = "#2a0a0a";
+
+// ══════════════════════════════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════════════════════════════
+function LoginScreen({ onLogin }) {
+  const [input, setInput]   = useState("");
+  const [error, setError]   = useState(false);
+  const [shake, setShake]   = useState(false);
+
+  const attempt = () => {
+    const s = SESSIONS.find(s => s.password === input.trim());
+    if (s) { onLogin(s); }
+    else { setError(true); setShake(true); setTimeout(() => setShake(false), 500); setInput(""); }
+  };
+
+  return (
+    <div style={{ minHeight:"100vh", background:DARK, display:"flex", alignItems:"center", justifyContent:"center", padding:"20px" }}>
+      <div style={{ width:"100%", maxWidth:"340px", background:CARD, border:`1px solid ${BORDER}`, borderRadius:"16px", padding:"36px 28px", display:"flex", flexDirection:"column", alignItems:"center", gap:"20px", boxShadow:"0 0 60px #ff000022", animation: shake ? "shake 0.4s" : "none" }}>
+        <div style={{ display:"inline-flex", flexDirection:"column", alignItems:"center", border:`2px solid ${RED}`, borderRadius:"50%", width:"110px", height:"110px", justifyContent:"center", boxShadow:`0 0 30px ${RED}44`, background:"radial-gradient(circle,#1a0000,#000)" }}>
+          <span style={{ fontSize:"28px", fontWeight:"900", color:"#fff", letterSpacing:"4px", lineHeight:1 }}>NEW</span>
+          <span style={{ fontSize:"11px", fontWeight:"700", color:RED, letterSpacing:"5px", marginTop:"2px" }}>VERSION</span>
+        </div>
+        <p style={{ color:"#888", fontSize:"13px", letterSpacing:"1px" }}>CÓDIGO DE ACCESO</p>
+        <input
+          type="password"
+          placeholder="••••••"
+          value={input}
+          onChange={e => { setInput(e.target.value); setError(false); }}
+          onKeyDown={e => e.key === "Enter" && attempt()}
+          style={{ background:"#1a0a0a", border:`1px solid ${error?RED:BORDER}`, borderRadius:"8px", padding:"12px", color:"#fff", fontSize:"20px", fontFamily:"'Courier New',monospace", width:"100%", textAlign:"center", letterSpacing:"8px" }}
+          autoFocus
+        />
+        {error && <p style={{ color:RED, fontSize:"12px" }}>❌ Código incorrecto</p>}
+        <button onClick={attempt} style={{ width:"100%", padding:"12px", background:RED, border:"none", borderRadius:"8px", color:"#fff", fontWeight:"900", fontSize:"15px", cursor:"pointer", letterSpacing:"3px" }}>
+          ENTRAR →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ROOT
+// ══════════════════════════════════════════════════════════════════
+function App() {
+  const [user, setUser] = useState(null);
+  if (!user) return <LoginScreen onLogin={setUser} />;
+  return <AppContent user={user} onLogout={() => setUser(null)} />;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// APP CONTENT
+// ══════════════════════════════════════════════════════════════════
+function AppContent({ user, onLogout }) {
+  const uid = user.id;
+  const [tab,       setTab]       = useState("inversiones");
+  const [portfolio, setPortfolio] = useState(mkDefaultPortfolio);
+  const [trading,   setTrading]   = useState(mkDefaultTrading);
+  const [gym,       setGym]       = useState(mkDefaultGym);
+  const [books,     setBooks]     = useState(mkDefaultBooks);
+  const [loaded,    setLoaded]    = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    setPortfolio(mkDefaultPortfolio());
+    setTrading(mkDefaultTrading());
+    setGym(mkDefaultGym());
+    setBooks(mkDefaultBooks());
+    const p = lsLoad(uid,"portfolio"); if (p) setPortfolio(p);
+    const t = lsLoad(uid,"trading");   if (t) setTrading(t);
+    const g = lsLoad(uid,"gym");       if (g) setGym(g);
+    const b = lsLoad(uid,"books");     if (b) setBooks(b);
+    setLoaded(true);
+  }, [uid]);
+
+  useEffect(() => { if (loaded) lsSave(uid,"portfolio",portfolio); }, [portfolio, loaded]);
+  useEffect(() => { if (loaded) lsSave(uid,"trading",trading);     }, [trading,   loaded]);
+  useEffect(() => { if (loaded) lsSave(uid,"gym",gym);             }, [gym,       loaded]);
+  useEffect(() => { if (loaded) lsSave(uid,"books",books);         }, [books,     loaded]);
+
+  if (!loaded) return (
+    <div style={{ minHeight:"100vh", background:DARK, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:"20px" }}>
+      <span style={{ fontSize:"28px", fontWeight:"900", color:"#fff", letterSpacing:"8px" }}>NEW VERSION</span>
+      <span style={{ color:RED, fontSize:"22px", animation:"blink 1s infinite" }}>● ● ●</span>
+    </div>
+  );
+
+  const TABS = [
+    { id:"inversiones", label:"💹 Inversiones" },
+    { id:"trading",     label:"📈 Trading" },
+    { id:"gym",         label:"💪 Gym" },
+    { id:"lectura",     label:"📚 Lectura" },
+  ];
+
+  return (
+    <div style={{ minHeight:"100vh", background:DARK, color:"#e0e0e0", paddingBottom:"40px" }}>
+      {/* Header */}
+      <header style={{ background:"linear-gradient(180deg,#1a0000,#0a0000)", borderBottom:`1px solid ${BORDER}`, padding:"12px 16px", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+        <div style={{ display:"inline-flex", flexDirection:"column", alignItems:"center", border:`2px solid ${RED}`, borderRadius:"50%", width:"68px", height:"68px", justifyContent:"center", boxShadow:`0 0 20px ${RED}44`, background:"radial-gradient(circle,#1a0000,#000)" }}>
+          <span style={{ fontSize:"16px", fontWeight:"900", color:"#fff", letterSpacing:"2px", lineHeight:1 }}>NEW</span>
+          <span style={{ fontSize:"7px", fontWeight:"700", color:RED, letterSpacing:"3px" }}>VERSION</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+          <span style={{ color:"#aaa", fontSize:"13px" }}>👤 {user.name}</span>
+          <button onClick={onLogout} style={{ background:"none", border:`1px solid ${BORDER}`, borderRadius:"6px", color:"#555", padding:"6px 12px", cursor:"pointer", fontSize:"11px" }}>Salir</button>
+        </div>
+      </header>
+
+      {/* Nav */}
+      <nav style={{ display:"flex", borderBottom:`1px solid ${BORDER}`, background:"#0d0000", overflowX:"auto" }}>
+        {TABS.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            style={{ flex:1, padding:"13px 6px", background: tab===t.id?"#1a0000":"none", border:"none", color: tab===t.id?"#fff":"#888", cursor:"pointer", fontSize:"11px", fontFamily:"'Courier New',monospace", fontWeight:"700", letterSpacing:"0.5px", borderBottom: tab===t.id?`2px solid ${RED}`:"2px solid transparent", whiteSpace:"nowrap", minWidth:"72px" }}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <main style={{ padding:"14px", maxWidth:"600px", margin:"0 auto" }}>
+        {tab==="inversiones" && <InversionesTab portfolio={portfolio} setPortfolio={setPortfolio} />}
+        {tab==="trading"     && <TradingTab trading={trading} setTrading={setTrading} />}
+        {tab==="gym"         && <GymTab gym={gym} setGym={setGym} />}
+        {tab==="lectura"     && <LecturaTab books={books} setBooks={setBooks} />}
+      </main>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INVERSIONES
+// ══════════════════════════════════════════════════════════════════
+function InversionesTab({ portfolio, setPortfolio }) {
+  const [subTab,   setSubTab]   = useState("crypto");
+  const [newItem,  setNewItem]  = useState({ name:"", amount:"", price:"" });
+  const items = portfolio[subTab] || [];
+  const total = items.reduce((a,i) => a + (parseFloat(i.amount)*parseFloat(i.price)||0), 0);
+
+  const add = () => {
+    if (!newItem.name || items.length >= 10) return;
+    setPortfolio({ ...portfolio, [subTab]: [...items, { ...newItem, id: Date.now() }] });
+    setNewItem({ name:"", amount:"", price:"" });
+  };
+  const remove = id => setPortfolio({ ...portfolio, [subTab]: items.filter(i => i.id !== id) });
+
+  return (
+    <div style={S.col}>
+      <div style={S.row}>
+        {["crypto","bolsa"].map(s => (
+          <button key={s} onClick={() => setSubTab(s)}
+            style={{ ...S.subBtn, ...(subTab===s ? S.subBtnOn : {}) }}>
+            {s==="crypto" ? "₿ Crypto" : "📊 Bolsa"}
+          </button>
+        ))}
+      </div>
+      <div style={S.card}>
+        <div style={S.cardHead}>
+          <span style={S.cardTitle}>{subTab==="crypto" ? "🪙 Portfolio Crypto" : "📈 Portfolio Bolsa"}</span>
+          <span style={S.badge}>{items.length}/10</span>
+        </div>
+        {items.length === 0 && <p style={S.empty}>Sin activos. Añade tu primera posición.</p>}
+        {items.map(item => (
+          <div key={item.id} style={{ ...S.row2, background:"#1a0a0a", borderRadius:"6px", padding:"10px 12px", marginBottom:"8px", border:`1px solid ${BORDER}` }}>
+            <div style={S.col2}>
+              <span style={S.bold}>{item.name}</span>
+              <span style={S.sub}>{item.amount} uds · ${parseFloat(item.price).toLocaleString()}</span>
+            </div>
+            <div style={{ display:"flex", gap:"10px", alignItems:"center" }}>
+              <span style={{ color:RED2, fontWeight:"700" }}>${(parseFloat(item.amount)*parseFloat(item.price)).toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+              <button onClick={() => remove(item.id)} style={S.xBtn}>✕</button>
+            </div>
+          </div>
+        ))}
+        {items.length < 10 && (
+          <div style={{ display:"flex", gap:"8px", marginTop:"12px", flexWrap:"wrap" }}>
+            <input placeholder="Nombre" value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})} onKeyDown={e=>e.key==="Enter"&&add()} style={S.input} />
+            <input placeholder="Cantidad" type="number" value={newItem.amount} onChange={e=>setNewItem({...newItem,amount:e.target.value})} style={{...S.input,flex:"0 0 80px"}} />
+            <input placeholder="Precio $" type="number" value={newItem.price} onChange={e=>setNewItem({...newItem,price:e.target.value})} style={{...S.input,flex:"0 0 80px"}} />
+            <button onClick={add} style={S.addBtn}>+</button>
+          </div>
+        )}
+        <div style={{ display:"flex", justifyContent:"space-between", marginTop:"14px", paddingTop:"12px", borderTop:`1px solid ${BORDER}` }}>
+          <span style={{ color:"#888", fontWeight:"700", letterSpacing:"2px", fontSize:"12px" }}>TOTAL</span>
+          <span style={{ color:"#fff", fontWeight:"900", fontSize:"18px" }}>${total.toLocaleString(undefined,{maximumFractionDigits:2})}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TRADING
+// ══════════════════════════════════════════════════════════════════
+function TradingTab({ trading, setTrading }) {
+  const [newTrade, setNewTrade] = useState({ date:"", pair:"", result:"pending" });
+  const trades = trading.weeklyTrades || [];
+  const minOk  = trades.length >= 2;
+
+  const toggle = key => setTrading({ ...trading, objectives: { ...trading.objectives, [key]: !trading.objectives[key] } });
+  const addTrade = () => {
+    if (!newTrade.pair) return;
+    setTrading({ ...trading, weeklyTrades: [...trades, { ...newTrade, id:Date.now() }] });
+    setNewTrade({ date:"", pair:"", result:"pending" });
+  };
+  const removeTrade = id => setTrading({ ...trading, weeklyTrades: trades.filter(t => t.id!==id) });
+  const setResult   = (id,res) => setTrading({ ...trading, weeklyTrades: trades.map(t => t.id===id?{...t,result:res}:t) });
+  const reset = () => setTrading(mkDefaultTrading());
+
+  const objectives = [
+    { key:"analisisDiario", label:"📊 Análisis técnico diario", done: trading.objectives?.analisisDiario, locked:false },
+    { key:"abrirTrade",     label:"🎯 Abrir trade",             done: trading.objectives?.abrirTrade,     locked:false },
+    { key:"minimoTrades",   label:`📈 Mínimo 2 trades/semana ${minOk?"✅":`(${trades.length}/2)`}`, done: minOk, locked:true },
+  ];
+
+  return (
+    <div style={S.col}>
+      <div style={S.card}>
+        <div style={S.cardHead}><span style={S.cardTitle}>🎯 Objetivos Semanales</span></div>
+        {objectives.map(o => (
+          <div key={o.key} onClick={() => !o.locked && toggle(o.key)}
+            style={{ display:"flex", alignItems:"center", gap:"12px", padding:"12px", background:"#1a0a0a", borderRadius:"6px", marginBottom:"8px", cursor:o.locked?"default":"pointer", border:`1px solid ${BORDER}` }}>
+            <div style={{ width:"22px", height:"22px", border:`2px solid ${o.done?RED:BORDER}`, borderRadius:"4px", display:"flex", alignItems:"center", justifyContent:"center", background:o.done?RED:"none", color:"#fff", fontWeight:"900", fontSize:"14px", flexShrink:0 }}>
+              {o.done?"✓":""}
+            </div>
+            <span style={{ color:"#ccc", fontSize:"13px" }}>{o.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={S.card}>
+        <div style={S.cardHead}>
+          <span style={S.cardTitle}>📋 Trades de la Semana</span>
+          <span style={S.badge}>{trades.length}</span>
+        </div>
+        {trades.length===0 && <p style={S.empty}>Sin trades registrados.</p>}
+        {trades.map(t => (
+          <div key={t.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"#1a0a0a", borderRadius:"6px", padding:"10px 12px", marginBottom:"8px", border:`1px solid ${BORDER}`, flexWrap:"wrap", gap:"8px" }}>
+            <div style={S.col2}>
+              <span style={S.bold}>{t.pair}</span>
+              <span style={S.sub}>{t.date}</span>
+            </div>
+            <div style={{ display:"flex", gap:"5px", alignItems:"center" }}>
+              {[["tp","TP","#003322","#00ff66"],["sl","SL","#220000",RED],["pending","⏳","#221a00","#ffaa00"]].map(([val,label,bg,col]) => (
+                <button key={val} onClick={() => setResult(t.id,val)}
+                  style={{ background:t.result===val?bg:"#1a0a0a", border:`1px solid ${t.result===val?col:BORDER}`, borderRadius:"4px", color:t.result===val?col:"#666", padding:"4px 7px", cursor:"pointer", fontSize:"11px", fontWeight:"700" }}>
+                  {label}
+                </button>
+              ))}
+              <button onClick={() => removeTrade(t.id)} style={S.xBtn}>✕</button>
+            </div>
+          </div>
+        ))}
+        <div style={{ display:"flex", gap:"8px", marginTop:"12px", flexWrap:"wrap" }}>
+          <input placeholder="Par (BTC/USDT...)" value={newTrade.pair} onChange={e=>setNewTrade({...newTrade,pair:e.target.value})} onKeyDown={e=>e.key==="Enter"&&addTrade()} style={S.input} />
+          <input type="date" value={newTrade.date} onChange={e=>setNewTrade({...newTrade,date:e.target.value})} style={{...S.input,flex:"0 0 130px"}} />
+          <button onClick={addTrade} style={S.addBtn}>+</button>
+        </div>
+        <button onClick={reset} style={{ marginTop:"12px", background:"none", border:`1px solid ${BORDER}`, borderRadius:"6px", color:"#555", padding:"8px", cursor:"pointer", fontSize:"12px", width:"100%" }}>
+          🔄 Resetear semana
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GYM
+// ══════════════════════════════════════════════════════════════════
+function StickFigure({ trained }) {
+  const has = g => trained.includes(g);
+  return (
+    <svg viewBox="0 0 120 220" width="110" height="210"
+      style={{ filter:trained.length>0?"drop-shadow(0 0 14px #ff2222)":"none", transition:"filter 0.5s" }}>
+      <circle cx="60" cy="22" r="16" fill="none" stroke={trained.length>2?"#ff2222":"#cc3333"} strokeWidth={trained.length>2?3:2}/>
+      <circle cx="54" cy="20" r="2" fill={trained.length>0?"#ff2222":"#883333"}/>
+      <circle cx="66" cy="20" r="2" fill={trained.length>0?"#ff2222":"#883333"}/>
+      {trained.length>0 && <path d="M53 28 Q60 34 67 28" fill="none" stroke="#ff2222" strokeWidth="2" strokeLinecap="round"/>}
+      <line x1="60" y1="38" x2="60" y2="48" stroke="#cc3333" strokeWidth="2.5"/>
+      <line x1="60" y1="48" x2="60" y2="110" stroke={has("Espalda")?"#ff4488":has("Abdominales")?"#ff0066":"#cc3333"} strokeWidth={has("Espalda")||has("Abdominales")?5:3} strokeLinecap="round"/>
+      {has("Abdominales") && [65,75,85,95].map(y=><line key={y} x1="53" y1={y} x2="67" y2={y} stroke="#ff006688" strokeWidth="1.5"/>)}
+      <line x1="60" y1="52" x2="28" y2="65" stroke={has("Hombros")?"#ffcc00":"#cc3333"} strokeWidth={has("Hombros")?5:2.5} strokeLinecap="round"/>
+      <line x1="60" y1="52" x2="92" y2="65" stroke={has("Hombros")?"#ffcc00":"#cc3333"} strokeWidth={has("Hombros")?5:2.5} strokeLinecap="round"/>
+      <line x1="28" y1="65" x2="18" y2="90" stroke={has("Bíceps")?"#ff6600":"#cc3333"} strokeWidth={has("Bíceps")?5:2.5} strokeLinecap="round"/>
+      <line x1="92" y1="65" x2="102" y2="90" stroke={has("Bíceps")?"#ff6600":"#cc3333"} strokeWidth={has("Bíceps")?5:2.5} strokeLinecap="round"/>
+      <line x1="18" y1="90" x2="10" y2="115" stroke={has("Tríceps")?"#ff9900":"#cc3333"} strokeWidth={has("Tríceps")?5:2.5} strokeLinecap="round"/>
+      <line x1="102" y1="90" x2="110" y2="115" stroke={has("Tríceps")?"#ff9900":"#cc3333"} strokeWidth={has("Tríceps")?5:2.5} strokeLinecap="round"/>
+      <circle cx="10" cy="118" r="4" fill={has("Bíceps")||has("Tríceps")?"#ff6600":"#883333"}/>
+      <circle cx="110" cy="118" r="4" fill={has("Bíceps")||has("Tríceps")?"#ff6600":"#883333"}/>
+      <line x1="60" y1="110" x2="42" y2="125" stroke="#cc3333" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="60" y1="110" x2="78" y2="125" stroke="#cc3333" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="42" y1="125" x2="36" y2="165" stroke={has("Piernas")?"#ff2222":"#cc3333"} strokeWidth={has("Piernas")?6:3} strokeLinecap="round"/>
+      <line x1="78" y1="125" x2="84" y2="165" stroke={has("Piernas")?"#ff2222":"#cc3333"} strokeWidth={has("Piernas")?6:3} strokeLinecap="round"/>
+      <line x1="36" y1="165" x2="30" y2="200" stroke={has("Piernas")?"#ff2222":"#cc3333"} strokeWidth={has("Piernas")?5:2.5} strokeLinecap="round"/>
+      <line x1="84" y1="165" x2="90" y2="200" stroke={has("Piernas")?"#ff2222":"#cc3333"} strokeWidth={has("Piernas")?5:2.5} strokeLinecap="round"/>
+      <ellipse cx="27" cy="203" rx="8" ry="4" fill={has("Piernas")?"#ff2222":"#883333"}/>
+      <ellipse cx="93" cy="203" rx="8" ry="4" fill={has("Piernas")?"#ff2222":"#883333"}/>
+      {trained.length>=4 && <circle cx="60" cy="110" r="80" fill="none" stroke="#ff222222" strokeWidth="8" style={{animation:"pulse 1.5s infinite"}}/>}
+    </svg>
+  );
+}
+
+function GymTab({ gym, setGym }) {
+  const today      = new Date().toISOString().split("T")[0];
+  const weekDays   = getWeekDays();
+  const [selDay,   setSelDay]    = useState(today);
+  const [selMuscles, setSelMuscles] = useState([]);
+
+  const gymDays     = weekDays.filter(d => (gym.week?.[d]||[]).length>0).length;
+  const trainedToday = gym.week?.[today] || [];
+
+  const toggleM  = m => setSelMuscles(p => p.includes(m)?p.filter(x=>x!==m):[...p,m]);
+  const saveDay  = () => { if (!selMuscles.length) return; setGym({...gym,week:{...gym.week,[selDay]:selMuscles}}); setSelMuscles([]); };
+  const clearDay = day => { const w={...gym.week}; delete w[day]; setGym({...gym,week:w}); };
+
+  return (
+    <div style={S.col}>
+      <div style={S.card}>
+        <div style={S.cardHead}><span style={S.cardTitle}>💪 Estado Físico Hoy</span></div>
+        <div style={{ display:"flex", alignItems:"center", gap:"20px", justifyContent:"center", padding:"10px 0" }}>
+          <StickFigure trained={trainedToday} />
+          <div style={S.col}>
+            <div style={{ textAlign:"center", border:`1px solid ${BORDER}`, borderRadius:"8px", padding:"10px 16px" }}>
+              <span style={{ display:"block", fontSize:"28px", fontWeight:"900", color:RED2 }}>{gymDays}</span>
+              <span style={{ fontSize:"10px", color:"#555", letterSpacing:"1px" }}>días esta semana</span>
+            </div>
+            <div style={{ textAlign:"center", border:`1px solid ${gymDays>=3?"#004422":BORDER}`, borderRadius:"8px", padding:"10px 16px" }}>
+              <span style={{ display:"block", fontSize:"14px", fontWeight:"900", color:gymDays>=3?"#00ff66":RED }}>
+                {gymDays>=3?"✓ Meta":`${3-gymDays} más`}
+              </span>
+              <span style={{ fontSize:"10px", color:"#555", letterSpacing:"1px" }}>mínimo 3 días</span>
+            </div>
+          </div>
+        </div>
+        {trainedToday.length>0 && (
+          <div style={{ display:"flex", flexWrap:"wrap", gap:"6px", marginTop:"8px" }}>
+            {trainedToday.map(m => (
+              <span key={m} style={{ border:`1px solid ${MUSCLE_COLORS[m]}`, background:MUSCLE_COLORS[m]+"33", borderRadius:"4px", padding:"3px 10px", fontSize:"11px", fontWeight:"700", color:MUSCLE_COLORS[m] }}>{m}</span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={S.card}>
+        <div style={S.cardHead}><span style={S.cardTitle}>📅 Semana</span></div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:"4px", marginBottom:"14px" }}>
+          {weekDays.map(day => {
+            const muscles = gym.week?.[day]||[];
+            const isToday=day===today, isSel=day===selDay, hasMuscles=muscles.length>0;
+            return (
+              <div key={day} onClick={() => setSelDay(day)}
+                style={{ display:"flex", flexDirection:"column", alignItems:"center", padding:"5px 2px", background:hasMuscles?RED+"22":"#1a0a0a", borderRadius:"6px", cursor:"pointer", border:`1px solid ${isSel?RED:isToday?"#444":BORDER}`, position:"relative", minHeight:"52px", justifyContent:"center" }}>
+                <span style={{ fontSize:"8px", color:"#888" }}>{getDayName(day)}</span>
+                <span style={{ fontSize:"13px", fontWeight:"700", color:"#fff" }}>{day.slice(8)}</span>
+                {hasMuscles && <span style={{ fontSize:"7px", color:RED }}>●</span>}
+                {hasMuscles && <button onClick={e=>{e.stopPropagation();clearDay(day);}} style={{ position:"absolute", top:"1px", right:"2px", background:"none", border:"none", color:"#555", cursor:"pointer", fontSize:"8px", padding:0 }}>✕</button>}
+              </div>
+            );
+          })}
+        </div>
+        <p style={{ color:"#888", fontSize:"12px", marginBottom:"8px" }}>Registrar sesión — {getDayName(selDay)} {selDay.slice(8)}:</p>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"6px", marginBottom:"10px" }}>
+          {MUSCLE_GROUPS.map(m => (
+            <button key={m} onClick={() => toggleM(m)}
+              style={{ padding:"8px", background:selMuscles.includes(m)?MUSCLE_COLORS[m]+"44":"#1a0a0a", border:`1px solid ${selMuscles.includes(m)?MUSCLE_COLORS[m]:BORDER}`, borderRadius:"6px", color:selMuscles.includes(m)?MUSCLE_COLORS[m]:"#888", cursor:"pointer", fontSize:"12px", fontWeight:"700" }}>
+              {m}
+            </button>
+          ))}
+        </div>
+        <button onClick={saveDay} disabled={!selMuscles.length}
+          style={{ width:"100%", padding:"10px", background:RED, border:"none", borderRadius:"6px", color:"#fff", fontWeight:"700", cursor:"pointer", fontSize:"13px", letterSpacing:"1px" }}>
+          💾 Guardar sesión
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LECTURA
+// ══════════════════════════════════════════════════════════════════
+async function askAI(messages, bookTitle, lastComment) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      model:"claude-sonnet-4-20250514", max_tokens:1000,
+      system:`Eres un asistente de lectura para el libro "${bookTitle}". El usuario ha llegado hasta: "${lastComment||'inicio del libro'}". NO hagas spoilers de partes que no haya leído aún. Responde siempre en español, de forma concisa y útil.`,
+      messages: messages.map(m=>({role:m.role,content:m.content}))
+    })
+  });
+  const data = await res.json();
+  return data.content?.[0]?.text || "Error de conexión.";
+}
+
+function LecturaTab({ books, setBooks }) {
+  const [activeBook,  setActiveBook]  = useState(null);
+  const [chatInput,   setChatInput]   = useState("");
+  const [aiLoading,   setAiLoading]   = useState(false);
+  const [newComment,  setNewComment]  = useState("");
+  const chatEndRef = useRef(null);
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({behavior:"smooth"}); });
+
+  const updateBook = (id, updates) => {
+    setBooks(b => b.map(bk => bk.id===id?{...bk,...updates}:bk));
+    if (activeBook?.id===id) setActiveBook(p => ({...p,...updates}));
+  };
+
+  const sendChat = async () => {
+    if (!chatInput.trim()||!activeBook||aiLoading) return;
+    const userMsg = {role:"user",content:chatInput};
+    const lastComment = activeBook.comments?.[activeBook.comments.length-1]||"";
+    const hist = [...(activeBook.chatHistory||[]), userMsg];
+    updateBook(activeBook.id, {chatHistory:hist});
+    setChatInput(""); setAiLoading(true);
+    try {
+      const reply = await askAI(hist, activeBook.title, lastComment);
+      updateBook(activeBook.id, {chatHistory:[...hist,{role:"assistant",content:reply}]});
+    } catch {
+      updateBook(activeBook.id, {chatHistory:[...hist,{role:"assistant",content:"Error al conectar."}]});
+    }
+    setAiLoading(false);
+  };
+
+  const addComment = id => {
+    if (!newComment.trim()) return;
+    const book = books.find(b=>b.id===id);
+    updateBook(id, {comments:[...(book.comments||[]),newComment]});
+    setNewComment("");
+  };
+
+  if (activeBook) return (
+    <div style={S.col}>
+      <button onClick={() => setActiveBook(null)}
+        style={{ background:"none", border:`1px solid ${BORDER}`, borderRadius:"6px", color:"#888", padding:"8px 14px", cursor:"pointer", fontSize:"13px", alignSelf:"flex-start" }}>
+        ← Volver
+      </button>
+      <h2 style={{ color:"#fff", fontWeight:"900", fontSize:"18px" }}>{activeBook.title}</h2>
+
+      <div style={S.card}>
+        <div style={S.cardHead}><span style={S.cardTitle}>📝 Notas de capítulos</span></div>
+        {(activeBook.comments||[]).map((c,i) => (
+          <div key={i} style={{ display:"flex", gap:"10px", marginBottom:"8px", background:"#1a0a0a", borderRadius:"6px", padding:"8px 10px" }}>
+            <span style={{ color:RED, fontWeight:"700", fontSize:"11px", flexShrink:0 }}>Cap. {i+1}</span>
+            <span style={{ color:"#ccc", fontSize:"13px" }}>{c}</span>
+          </div>
+        ))}
+        <div style={{ display:"flex", gap:"8px", marginTop:"12px" }}>
+          <input placeholder="Nota del capítulo leído..." value={newComment} onChange={e=>setNewComment(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addComment(activeBook.id)} style={{...S.input,flex:1}} />
+          <button onClick={() => addComment(activeBook.id)} style={S.addBtn}>+</button>
+        </div>
+      </div>
+
+      <div style={S.card}>
+        <div style={S.cardHead}>
+          <span style={S.cardTitle}>🤖 IA — Sin spoilers</span>
+          <span style={{ background:"#003322", color:"#00ff88", border:"1px solid #00ff8844", borderRadius:"4px", padding:"2px 8px", fontSize:"10px" }}>Solo tu capítulo</span>
+        </div>
+        <div style={{ background:"#0d0d0d", borderRadius:"6px", padding:"12px", maxHeight:"260px", overflowY:"auto", marginBottom:"10px", display:"flex", flexDirection:"column", gap:"8px" }}>
+          {!(activeBook.chatHistory||[]).length && <p style={{ color:"#555", fontSize:"13px", textAlign:"center" }}>Pregúntame sobre "{activeBook.title}".</p>}
+          {(activeBook.chatHistory||[]).map((msg,i) => (
+            <div key={i} style={{ padding:"8px 12px", borderRadius:"8px", fontSize:"13px", maxWidth:"85%", lineHeight:"1.5", ...(msg.role==="user"?{background:RED+"22",border:`1px solid ${RED}44`,alignSelf:"flex-end",color:"#fff"}:{background:"#1a1a1a",border:"1px solid #333",alignSelf:"flex-start",color:"#ccc"}) }}>
+              {msg.content}
+            </div>
+          ))}
+          {aiLoading && <div style={{ background:"#1a1a1a", border:"1px solid #333", alignSelf:"flex-start", color:"#ccc", padding:"8px 12px", borderRadius:"8px" }}>●●●</div>}
+          <div ref={chatEndRef}/>
+        </div>
+        <div style={{ display:"flex", gap:"8px" }}>
+          <input placeholder="Pregunta sobre el libro..." value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendChat()} style={{...S.input,flex:1}} disabled={aiLoading} />
+          <button onClick={sendChat} style={S.addBtn} disabled={aiLoading}>➤</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px" }}>
+      {books.map((book,idx) => (
+        <div key={book.id} style={{ background:book.finished?"#0a1a0a":CARD, border:`1px solid ${book.finished?"#004422":BORDER}`, borderRadius:"8px", padding:"14px", display:"flex", flexDirection:"column", gap:"10px" }}>
+          <span style={{ color:RED, fontWeight:"900", fontSize:"18px" }}>#{idx+1}</span>
+          <input placeholder="Título del libro..." value={book.title}
+            onChange={e=>setBooks(b=>b.map(bk=>bk.id===book.id?{...bk,title:e.target.value}:bk))}
+            style={{ background:"#1a0a0a", border:`1px solid ${BORDER}`, borderRadius:"6px", padding:"8px", color:"#fff", fontSize:"13px", fontFamily:"'Courier New',monospace", outline:"none", width:"100%", boxSizing:"border-box" }} />
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:"4px" }}>
+            <span style={{ color:"#555", fontSize:"11px" }}>{book.comments?.length||0} notas</span>
+            <button onClick={() => setBooks(b=>b.map(bk=>bk.id===book.id?{...bk,finished:!bk.finished}:bk))}
+              style={{ background:book.finished?"#004422":"#1a0a0a", border:`1px solid ${book.finished?"#00ff66":BORDER}`, borderRadius:"4px", color:book.finished?"#00ff66":"#888", padding:"4px 8px", cursor:"pointer", fontSize:"11px", fontWeight:"700" }}>
+              {book.finished?"✓ Leído":"Marcar leído"}
+            </button>
+          </div>
+          {book.title && (
+            <button onClick={() => setActiveBook(book)}
+              style={{ background:RED+"22", border:`1px solid ${RED}`, borderRadius:"6px", color:RED, padding:"8px", cursor:"pointer", fontSize:"12px", fontWeight:"700", width:"100%" }}>
+              💬 Hablar sobre este libro
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Utils ──────────────────────────────────────────────────────────
+function getWeekDays() {
+  const today = new Date(), day = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (day===0?6:day-1));
+  return Array.from({length:7},(_,i)=>{ const d=new Date(monday); d.setDate(monday.getDate()+i); return d.toISOString().split("T")[0]; });
+}
+function getDayName(s) { return ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"][new Date(s+"T12:00:00").getDay()]; }
+
+// ── Shared styles ──────────────────────────────────────────────────
+const S = {
+  col:     { display:"flex", flexDirection:"column", gap:"16px" },
+  col2:    { display:"flex", flexDirection:"column" },
+  row:     { display:"flex", gap:"8px", alignItems:"center" },
+  row2:    { display:"flex", justifyContent:"space-between", alignItems:"center", gap:"8px" },
+  card:    { background:CARD, border:`1px solid ${BORDER}`, borderRadius:"8px", padding:"16px" },
+  cardHead:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"14px" },
+  cardTitle:{ fontWeight:"700", color:"#fff", fontSize:"14px", letterSpacing:"1px" },
+  badge:   { background:RED+"33", color:RED, border:`1px solid ${RED}`, borderRadius:"4px", padding:"2px 8px", fontSize:"11px", fontWeight:"700" },
+  subBtn:  { flex:1, padding:"10px", background:"#1a0000", border:`1px solid ${BORDER}`, borderRadius:"6px", color:"#888", cursor:"pointer", fontSize:"13px", fontWeight:"700", fontFamily:"'Courier New',monospace" },
+  subBtnOn:{ background:RED+"22", borderColor:RED, color:"#fff" },
+  empty:   { color:"#555", fontSize:"13px", textAlign:"center", margin:"16px 0" },
+  bold:    { fontWeight:"700", color:"#fff", fontSize:"14px" },
+  sub:     { color:"#666", fontSize:"11px", marginTop:"2px" },
+  input:   { background:"#1a0a0a", border:`1px solid ${BORDER}`, borderRadius:"6px", padding:"8px 10px", color:"#fff", fontSize:"13px", fontFamily:"'Courier New',monospace", outline:"none", flex:1, minWidth:"60px" },
+  addBtn:  { background:RED, border:"none", borderRadius:"6px", color:"#fff", padding:"8px 14px", cursor:"pointer", fontWeight:"700", fontSize:"16px" },
+  xBtn:    { background:"none", border:"none", color:"#555", cursor:"pointer", fontSize:"14px", padding:"2px 6px" },
+};
+
+// ── Mount ──────────────────────────────────────────────────────────
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
